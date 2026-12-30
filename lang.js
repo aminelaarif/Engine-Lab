@@ -5,15 +5,19 @@ window.I18N = (() => {
     en: {
       short: 'EN', name: 'English', locale: 'en-US',
       ui: {
-        play: 'Play', pause: 'Pause', cyl: 'cylinder', cylS: 'cyl', strokeTip: 'Move cylinder 1 to this stroke: {s}',
+        play: 'Play', pause: 'Pause', speed: 'Animation speed', cyl: 'cylinder',
+        lead: 'Tap a part on the engine or in this list. Drag to turn the engine, scroll or pinch to zoom.', find: 'Search parts', noMatch: 'No part has that name.', car: 'Your car', undo: 'Undo', reset: 'Reset', presets: 'Ready-made builds', chartShows: 'Chart shows', chartAlt: 'Your build against the standard engine across engine speeds',
+        ifFitted: 'if you fit it', allStd: 'All parts standard', changed1: '1 part changed', changedN: '{n} parts changed', more1: 'and 1 more warning', moreN: 'and {n} more warnings', seeWhy: 'See why', fixIt: 'Fix it', fixed: 'Fitted:', warn: 'Warnings', healthy: 'Nothing is overloaded, and the parts work with each other.', versus: 'Against the standard car', mine: 'Parts you changed', noMine: 'Nothing yet. Pick a ready-made build or swap a part in Tune.', revert: 'Back to standard',
+        allCats: 'All categories', prevC: 'Previous category', nextC: 'Next category',
+        fine: 'Figures come from a simplified physics model of a 1.8 litre, 1,230 kg front-wheel-drive hatchback. They show the direction and rough size of each change. Fuel is in litres per 100 km. A real car will differ. Stability and engine life are scores out of 100, not measurements.',
         'st.Intake': 'Intake', 'st.Compression': 'Compression', 'st.Power': 'Power', 'st.Exhaust': 'Exhaust',
         'm.hp': 'Power', 'm.nm': 'Torque', 'm.t100': '0 to 100 km/h', 'm.top': 'Top speed', 'm.fuel': 'Fuel, everyday', 'm.hard': 'Fuel, flat out', 'm.stab': 'Stability', 'm.life': 'Engine life', 'm.fuelS': 'Fuel',
         'u.hp': 'hp', 'u.rpm': 'rpm',
         'fx.hp': 'hp', 'fx.t100': 's to 100', 'fx.top': 'km/h', 'fx.fuel': 'L fuel', 'fx.stab': 'stability', 'fx.life': 'engine life',
-        also: 'Also: ', standard: 'standard', fitted: 'Fitted', fittedNow: 'Fitted now', noChange: 'No real change on this build',
+        fitted: 'Fitted:', fittedNow: 'Fitted now', noChange: 'No real change on this build',
         'g.Engine': 'Engine parts', 'g.Car': 'Rest of the car',
         'c.hp': 'Power at each engine speed', 'c.nm': 'Torque at each engine speed', at: 'at', dashed: 'dashed: standard engine', std: 'standard',
-        all: 'All parts', prev: 'Previous', next: 'Next', prevL: 'Previous part', nextL: 'Next part', watch: 'Watch the animation', fail: 'When it goes wrong', change: 'Change this part', hide: 'Hide it',
+        all: 'All parts', prevL: 'Previous part', nextL: 'Next part', watch: 'Watch the animation', fail: 'When it goes wrong', change: 'Change this part', hide: 'Hide it',
         noLib: 'The 3D library did not load. Check your connection and reload. The sidebar still works.',
         noGL: 'This browser could not start 3D graphics (WebGL). Turn on hardware acceleration or try another browser. The sidebar still works.',
         decal: '16 valve  twin cam'

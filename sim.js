@@ -231,6 +231,22 @@
     if (!n.length) add(0, 'ok');
     return n;
   }
-  root.SIM = { SHOP, STOCK, PRESETS, NOTES, run, notes, spec };
+  /* Automatic repair: apply sensible changes in order until the warning is gone, then drop any that were not needed. */
+  const blown = b => b.air !== 'na', to = (k, from, v) => b => [].concat(from).includes(b[k]) && { [k]: v };
+  const KNOCK = [b => blown(b) && b.ic === 'none' && { ic: 'front' }, to('fuel', '95', '98'), to('ecu', 'sport', 'stock'), to('fuel', '98', 'e85'), b => b.piston === 'high' && { piston: blown(b) ? 'low' : 'stock' }, b => blown(b) && b.piston === 'stock' && { piston: 'low' }, to('ecu', 'stock', 'eco')];
+  const CALM = [to('ecu', 'sport', 'stock'), to('ecu', 'stock', 'eco'), to('air', 'bigT', 'smallT')];
+  const REPAIR = {
+    knock3: KNOCK, knock2: KNOCK, load: [to('rod', 'stock', 'forged'), to('rod', 'forged', 'ti'), ...CALM], revs: [to('rod', 'stock', 'forged'), to('rod', 'forged', 'ti'), to('cam', 'race', 'sport')],
+    heat: [to('cool', 'stock', 'big'), ...CALM], boost: [to('piston', 'stock', 'low'), ...CALM], grip: [to('tyre', ['eco', 'stock'], 'sport'), to('tyre', 'sport', 'semi'), to('gear', ['short', 'stock'], 'long'), ...CALM],
+    icNone: [to('ic', 'front', 'none')], lowCr: [to('piston', 'low', 'stock')], exhCam: [to('exh', 'stock', 'sport')], camBoost: [to('cam', 'race', 'sport')], camTurbo: [to('cam', 'eco', 'sport')], octane: [to('fuel', '98', '95')]
+  };
+  function repair(b, id) {
+    const has = x => notes(x, run(x)).some(n => n.id === id || (id.startsWith('knock') && n.id.startsWith('knock')));
+    let x = { ...b }; for (const f of REPAIR[id] || []) { const d = f(x); if (d) x = { ...x, ...d }; if (!has(x)) break; }
+    if (!REPAIR[id] || has(x)) return null;
+    for (const k in b) if (x[k] !== b[k]) { const y = { ...x, [k]: b[k] }; if (!has(y)) x = y; }
+    return x;
+  }
+  root.SIM = { SHOP, STOCK, PRESETS, NOTES, run, notes, repair, spec };
   if (typeof module !== 'undefined') module.exports = root.SIM;
 })(typeof window !== 'undefined' ? window : globalThis);

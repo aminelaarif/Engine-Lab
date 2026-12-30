@@ -487,7 +487,7 @@ window.createEngine = function (canvas, on) {
   const ONE = { valveIn: 1, valveEx: 1, spring: 1, plug: 1, coil: 1, piston: 1.5, ring: 1, rod: 1.5, injector: 1.4 };   // repeated parts: look at the first two, not all four
   const PV = { oilFilter: [0, 0, -.7], frontCover: [-1.3, 0, 0], gasket: [0, .28, 1.6], cover: [0, 1.0, 0], head: [0, 1.1, 0] };
   const FRAME = { turbo: [[.35, 1.75, -1.75], 1.3], supercharger: [[-.3, 3.7, 1.5], 2.1], intercooler: [[.6, 1.0, .9], 3.0], exhaust: [[0, 1.75, -1.3], 2.0], camIn: [[-.7, 3.15, .4], 1.9], camEx: [[-.7, 3.15, -.4], 1.9], oilPump: [[-2.0, -.35, -.1], 1.0] };
-  let fly = null, inset = [0, 0, 0, 0];
+  let fly = null, inset = [0, 0, 0, 0], shift = null;
   function look(target, radius, dir, quick) {
     const d = new V3(...dir).normalize(), v = cam.fov * D2R, W = canvas.clientWidth - inset[1] - inset[3], H = canvas.clientHeight - inset[0] - inset[2], a = max(.3, W / max(1, H));
     const dist = radius / sin(v / 2) * max(1, 1.0 / min(1, a)) * (canvas.clientHeight / max(80, H));
@@ -495,13 +495,14 @@ window.createEngine = function (canvas, on) {
     if (quick || still) { ctl.target.copy(to.t); cam.position.copy(to.p); fly = null; } else fly = { k: 0, t0: ctl.target.clone(), p0: cam.position.clone(), ...to };
     dirty = true;
   }
-  function home(quick) { mode === 'ex' ? look(new V3(.1, 2.35, -.5), 6.5, [-.62, .3, 1], quick) : look(new V3(.32, 1.42, .1), 3.42, [-.52, .34, 1], quick); }
-  function focus(id) {
+  let room = 1; const curDir = () => { const d = cam.position.clone().sub(ctl.target); return [d.x, d.y, d.z]; };
+  function home(quick, dir) { mode === 'ex' ? look(new V3(.1, 2.35, -.5), 6.5 * room, dir || [-.62, .3, 1], quick) : look(new V3(.32, 1.42, .1), 3.42 * room, dir || [-.52, .34, 1], quick); }
+  function focus(id, dir) {
     const i = INFO[id], s = boundsOf(id), c = s.center.clone(); let r = s.radius;
     if (ONE[id] && mode !== 'ex') { c.x = CX[0] * .5 + CX[1] * .5 - (ONE[id] > 1.2 ? .0 : .1); r = min(r, 1.0 * ONE[id]); }
     if (FRAME[id] && mode !== 'ex') { c.set(...FRAME[id][0]); r = FRAME[id][1]; }
     if (PV[id] && mode !== 'ex' && !still) { const q = new V3(...PV[id]); c.addScaledVector(q, .5); r += q.length() * .4; }
-    look(c, max(.75, r * 1.12), i.dir);
+    look(c, max(.75, r * 1.12), dir || i.dir);
   }
   function select(id, opt = {}) {
     if (id && (!parts[id] || !fits(id))) return; const ch = id !== sel; sel = id; hidden.delete(id); targets(); applyMode(); pullT = -1; startT = 0;
@@ -520,7 +521,7 @@ window.createEngine = function (canvas, on) {
   }
   let down = null, lastMove = 0;
   canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY, e.pointerId]; });
-  canvas.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) { const id = pick(e); if (id) select(id); else if (sel) select(null); } down = null; });
+  canvas.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) { on.pick(pick(e)); } down = null; });
   canvas.addEventListener('pointermove', e => { if (e.pointerType === 'touch' || e.buttons) { setHover(null); return; } const n = performance.now(); if (n - lastMove < 45) return; lastMove = n; setHover(pick(e), e); });
   canvas.addEventListener('pointerleave', () => setHover(null));
   function setHover(id, e) { hoverId = id; canvas.style.cursor = id ? 'pointer' : 'grab'; on.hover && on.hover(id && INFO[id] ? id : null, e); dirty = true; }
@@ -587,15 +588,39 @@ window.createEngine = function (canvas, on) {
     for (const id in parts) { const p = parts[id]; p.g.position.copy(p.ex).multiplyScalar(explode); if (id === sel && pull && PV[id]) p.g.position.addScaledVector(VV.set(...PV[id]), pull); }
     if (fade(dt)) dirty = true; for (const id in parts) if (parts[id].glow > 0) dirty = true;
     if (fly) { fly.k = min(1, fly.k + dt / .9); const k = ease(fly.k); ctl.target.lerpVectors(fly.t0, fly.t, k); cam.position.lerpVectors(fly.p0, fly.p, k); if (fly.k === 1) fly = null; dirty = true; }
-    ctl.update(); if (!dirty) return; dirty = false; pose(dt); drawFlows(dt); renderer.render(scene, cam); on.frame && on.frame(theta);
+    if (shift && !recentre(still ? 1 : min(1, dt * 9))) dirty = true; ctl.update(); cam.updateMatrixWorld(); watchCamera(dt); if (!dirty) return; dirty = false; pose(dt); drawFlows(dt); renderer.render(scene, cam); on.frame && on.frame(theta);
+  }
+  /* keep the engine centred in the part of the stage that panels leave free */
+  function recentre(k) {
+    const w = canvas.clientWidth, h = canvas.clientHeight, x = (inset[1] - inset[3]) / 2, y = (inset[2] - inset[0]) / 2; if (!shift) shift = [x, y];
+    shift[0] += (x - shift[0]) * k; shift[1] += (y - shift[1]) * k; const done = abs(x - shift[0]) + abs(y - shift[1]) < .5; if (done) shift = [x, y];
+    cam.setViewOffset(w, h, shift[0], shift[1], w, h); cam.updateProjectionMatrix(); return done;
+  }
+  /* label anchors: a point on each part, tried in order until one is in plain sight */
+  const ANCHOR = { camIn: [[-1.06, 3.5, .6]], camEx: [[1.06, 3.5, -.6]], chain: [[-2.42, 1.75, .6], [-2.42, 1.75, -.6]], waterPump: [[-2.78, 1.62, .78]], belt: [[-2.6, 2.05, -1.0], [-2.3, 2.1, -1.3]], valveIn: [[1.415, 2.33, .3]], valveEx: [[-.705, 2.33, -.3]], spring: [[-.355, 2.85, .5], [.355, 2.85, -.5]], injector: [[.53, 3.12, 1.14]], throttle: [[2.15, 4.2, 1.96], [2.15, 4.3, 1.5]], coil: [[1.59, 4.06, .1], [1.59, 4.06, -.1]], piston: [[-1.59, 0, .39]], ring: [[.53, 0, .4]], rod: [[-.53, 0, .12]], crank: [[1.06, .12, .16], [-1.06, .1, .17]], flywheel: [[2.4, -.3, 1.12], [2.5, .3, -1.05]], pan: [[-.9, -1.15, 0], [.6, -.6, .92], [.6, -.6, -.92]], block: [[0, 1.0, .01], [0, 1.2, .68], [-2.15, 1.2, -.4], [0, .3, -.96]], head: [[1.06, 2.75, .01], [.53, 2.36, .87], [.53, 3.0, -.87]], gasket: [[2.1, 2.17, .01], [0, 2.17, .66]], cover: [[.8, 3.87, -.3], [.5, 3.88, .46]], frontCover: [[-2.55, 2.3, .2]], intake: [[-.6, 4.36, 1.86], [-1.59, 3.3, 1.7]], exhaust: [[.6, 2.3, -1.6], [-1.3, 2.62, -1.1]], starter: [[1.6, .4, -1.46]], oilFilter: [[-1, .35, -1.56]], turbo: [[.4, 1.75, -2.0]], supercharger: [[-.4, 4.4, 1.95]], intercooler: [[-.5, -.7, 2.24]], plug: [[.53, 2.7, .06]], bearing: [[0, .1, .2]] };
+  const AP = new V3(), DIR = new V3();
+  function anchor(id, i) {
+    const a = ANCHOR[id][i]; AP.set(...a); if (id === 'piston' || id === 'ring') { const k = id === 'piston' ? 0 : 2; AP.y = pist[k].position.y + (id === 'piston' ? .0 : .17); } if (id === 'rod') { AP.y = rods[1].position.y - .6; AP.z += sin(rods[1].rotation.x) * -.6; }
+    return AP.add(parts[id].g.position);
+  }
+  const onScreen = v => { const q = v.project(cam); return [(q.x + 1) / 2 * canvas.clientWidth, (1 - q.y) / 2 * canvas.clientHeight, q.z < 1]; };
+  function inSight(id) {
+    if (!parts[id] || !ANCHOR[id] || !parts[id].g.visible) return -1; const list = []; for (const k in parts) if (parts[k].g.visible) parts[k].g.traverseVisible(o => o.isMesh && o.userData.part && list.push(o));
+    for (let i = 0; i < ANCHOR[id].length; i++) { const p = anchor(id, i).clone(), d = p.distanceTo(cam.position); ray.set(cam.position, DIR.copy(p).sub(cam.position).normalize()); const h = ray.intersectObjects(list, false).find(o => o.object.material.userData.base > .5 || o.object.userData.part === id); if (!h || h.object.userData.part === id && h.distance > d - .6 || h.distance > d - .07) return i; }
+    return -1;
+  }
+  let camKey = '', stillT = 0, told = false;
+  function watchCamera(dt) {
+    const e = cam.matrixWorld.elements, k = [e[12], e[13], e[14], e[8], e[9], shift && shift[0], shift && shift[1], explode, cam.aspect].map(v => (v || 0).toFixed(3)).join();
+    if (k !== camKey) { camKey = k; stillT = 0; if (told !== 'moving') { told = 'moving'; on.move && on.move(); } } else if (told !== 'still') { stillT += dt; if (stillT > .16 && !fly) { told = 'still'; on.still && on.still(); } }
   }
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; renderer.setPixelRatio(min(devicePixelRatio || 1, small ? 1.75 : 2)); renderer.setSize(w, h, false); cam.aspect = w / h;
-    const dx = (inset[1] - inset[3]) / 2, dy = (inset[2] - inset[0]) / 2; cam.setViewOffset(w, h, dx, dy, w, h); cam.updateProjectionMatrix(); dirty = true;
+    shift = null; recentre(1); dirty = true;
   }
   const api = {
     setBuild, select, setMode, home, resize, get selected() { return sel; }, get mode() { return mode; }, get playing() { return playing; }, get moving() { return !!fly || goal !== null || explode !== (mode === 'ex' ? 1 : 0); },
-    inset(a) { inset = a; resize(); }, play(v) { playing = v; goal = null; dirty = true; }, rate(v) { rate = v; }, flow(v) { showFlow = v; dirty = true; },
+    inset(a) { inset = a; dirty = true; }, refit() { const d = curDir(); sel ? focus(sel, d) : home(false, d); }, room(v) { room = v; }, spot(x, y, z) { return onScreen(new V3(x, y, z)); }, inSight, at(id, i) { return onScreen(anchor(id, i)); }, labelled: Object.keys(ANCHOR), get theta() { return ((theta % 720) + 720) % 720; }, stop() { goal = null; playing = false; }, play(v) { playing = v; goal = null; dirty = true; }, rate(v) { rate = v; }, flow(v) { showFlow = v; dirty = true; },
     goStroke(n) { const mid = { Power: 62, Exhaust: 268, Intake: 455, Compression: 640 }[n], cur = ((theta % 720) + 720) % 720; let d = mid - cur; if (d <= 1) d += 720; goal = theta + d; playing = false; if (still) { theta = goal; goal = null; } dirty = true; },
     strokes: () => CX.map((_, i) => strokeOf(i)), hide(id) { hidden.add(id); select(null, { stay: 1 }); applyMode(); }, showAll() { hidden.clear(); applyMode(); }, get hidden() { return hidden.size; },
     ground(c) { floorM.d.material.color.set(c); dirty = true; }, fits, setTheta(v) { theta = v; dirty = true; }, poke() { dirty = true; }, lettering(s) { parts.cover.write(s); dirty = true; }, get stats() { return renderer.info.render; },
