@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Engine lab</title>
-<meta name="claude:search" content="An interactive 3D car engine you can turn, open and take apart. Click any of about 30 parts, such as pistons, camshafts or the turbo, to see what it does in motion. A sidebar swaps parts and shows how each one changes power, speed, fuel use, stability and engine life. A cutaway four-cylinder on a sky blue stage. Also: engine simulator, tuning lab, how an engine works.">
+<meta name="claude:search" content="An interactive 3D car engine you can turn, open and take apart. Click any of about 30 parts, such as pistons, camshafts or the turbo, to see what it does in motion. A sidebar swaps parts and shows how each one changes power, speed, fuel use, stability and engine life. A cutaway four-cylinder on a sky blue stage. In English or French. Also: engine simulator, tuning lab, how an engine works.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@75..110,400..800&display=swap">
 <style>
@@ -47,26 +47,28 @@ input[type=range]{accent-color:var(--cut);width:128px;height:26px;margin:0}
 .strokes .n{display:none}
 .strokes [aria-current=true]{background:var(--fill)}
 .mini{display:none}
+.lang button{padding:0 10px}
 </style>
 <div class="app">
 <main class="stage" id="stage">
-  <canvas id="gl" tabindex="-1" aria-label="3D model of a four-cylinder engine. Use the parts list to select a part."></canvas>
-  <p class="wait" id="wait">Loading the 3D engine…</p>
+  <canvas id="gl" tabindex="-1" data-ia="canvas" aria-label="3D model of a four-cylinder engine. Use the parts list to select a part."></canvas>
+  <p class="wait" id="wait" data-i="loading">Loading the 3D engine…</p>
   <div class="views">
-    <button class="pill" id="flow" aria-pressed="true">Air and gas</button>
-    <button class="pill" id="unhide" hidden>Show hidden parts</button>
-    <button class="pill" id="home">Reset view</button>
-    <div class="seg" role="group" aria-label="View" id="modes"><button data-m="cut" aria-pressed="true">Cutaway</button><button data-m="full" aria-pressed="false">Closed</button><button data-m="ex" aria-pressed="false">Exploded</button></div>
+    <button class="pill" id="flow" aria-pressed="true" data-i="flow">Air and gas</button>
+    <button class="pill" id="unhide" data-i="unhide" hidden>Show hidden parts</button>
+    <button class="pill" id="home" data-i="home">Reset view</button>
+    <div class="seg" role="group" data-ia="view" aria-label="View" id="modes"><button data-m="cut" aria-pressed="true" data-i="cut">Cutaway</button><button data-m="full" aria-pressed="false" data-i="full">Closed</button><button data-m="ex" aria-pressed="false" data-i="ex">Exploded</button></div>
+    <div class="seg lang" role="group" data-ia="language" aria-label="Language"></div>
   </div>
   <div class="tip" id="tip" hidden></div>
 
   <div class="dock" id="dock">
-    <div><button id="play">Pause</button><label class="speed" for="rate">Slow motion speed<input type="range" id="rate" min="0" max="100" value="45"></label></div>
-    <div class="strokes" id="strokes" role="group" aria-label="Jump cylinder 1 to a stroke"></div>
+    <div><button id="play">Pause</button><label class="speed" for="rate"><span data-i="speed">Slow motion speed</span><input type="range" id="rate" min="0" max="100" value="45"></label></div>
+    <div class="strokes" id="strokes" role="group" data-ia="jump" aria-label="Jump cylinder 1 to a stroke"></div>
   </div>
 </main>
 <div class="mini" id="mini" aria-hidden="true"></div>
-<div class="tabs" id="tabs" role="group" aria-label="Panel"><button data-t="inside" aria-pressed="false">Inside the engine</button><button data-t="shop" aria-pressed="true">Choose parts</button></div>
+<div class="tabs" id="tabs" role="group" data-ia="panel" aria-label="Panel"><button data-t="inside" aria-pressed="false" data-i="inside">Inside the engine</button><button data-t="shop" aria-pressed="true" data-i="shop">Choose parts</button><div class="seg lang" role="group" data-ia="language" aria-label="Language"></div></div>
 
   <style>
   .inside{position:absolute;z-index:1;left:0;top:0;bottom:0;width:310px;padding:22px 8px 20px 24px;display:flex;flex-direction:column;gap:12px;pointer-events:none}
@@ -92,15 +94,15 @@ input[type=range]{accent-color:var(--cut);width:128px;height:26px;margin:0}
   .acts button{min-height:44px;padding:0 14px;border-radius:7px;font-weight:650;font-size:15px;border:2px solid var(--ink)}
   .acts .main{background:var(--cut);border-color:var(--cut);color:light-dark(#fff,#1c0a04)}
   </style>
-  <section class="inside" id="inside" aria-label="Inside the engine">
-    <header id="intro"><h1>Engine lab</h1><p class="lead">Click any part of the engine to see what it does. Drag to turn it, scroll or pinch to zoom.</p></header>
-    <nav class="list" id="list" aria-label="Engine parts"></nav>
+  <section class="inside" id="inside" data-ia="inside" aria-label="Inside the engine">
+    <header id="intro"><h1>Engine lab</h1><p class="lead" data-i="lead">Click any part of the engine to see what it does. Drag to turn it, scroll or pinch to zoom.</p></header>
+    <nav class="list" id="list" data-ia="partList" aria-label="Engine parts"></nav>
     <article class="info" id="info" hidden aria-live="polite"></article>
   </section>
 
 
 <style>
-.tabs{display:none}
+.tabs,.tabs .lang{display:none}
 .shop{background:var(--panel);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .shop h2{font-size:24px}
 .res{position:sticky;top:0;z-index:2;background:var(--panel);padding:18px 20px 12px;border-bottom:1px solid var(--line)}
@@ -137,7 +139,7 @@ input[type=range]{accent-color:var(--cut);width:128px;height:26px;margin:0}
 .chart svg{display:block;width:100%;height:210px;overflow:visible;touch-action:pan-y}
 .chart text{font-size:13px;fill:var(--soft);font-family:inherit}.chart text.k{fill:var(--ink);font-weight:650}
 .fine{font-size:14px;line-height:1.45;color:var(--soft);margin-top:16px}
-@media(max-width:1430px) and (min-width:1081px){.dock>div{flex:none}.strokes .w{display:none}.strokes .n{display:inline}.strokes button{padding:4px 8px 5px}.speed input{width:100px}}
+@media(max-width:1430px) and (min-width:1081px){.views .seg button,.pill{padding:0 11px}.lang button{padding:0 9px!important}.dock{flex-wrap:wrap}.dock>div{flex:none}.strokes .w{display:none}.strokes .n{display:inline}.strokes button{padding:4px 8px 5px}.speed input{width:100px}}
 @media(max-width:1240px) and (min-width:1081px){.app{grid-template-columns:minmax(0,1fr) 372px}.inside{width:282px}.dock{left:290px;flex-wrap:wrap}.views{max-width:calc(100% - 300px)}}
 @media(min-width:1081px) and (max-height:800px){.m{padding:2px 0}.res{padding:12px 20px 10px}.note{padding:7px 12px;font-size:14px}}
 @media(min-width:1081px) and (max-height:680px){.res{position:static}}
@@ -147,30 +149,32 @@ input[type=range]{accent-color:var(--cut);width:128px;height:26px;margin:0}
  .views{max-width:none;left:12px;right:12px;top:10px;gap:6px}.views .seg button{padding:0 11px;min-height:36px}.pill{min-height:42px;padding:0 11px;font-size:14px}
  .dock{left:12px;right:12px;bottom:10px;gap:6px}.dock>div{padding:5px;gap:8px}
  .mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:sticky;top:min(56svh,560px);z-index:4;background:var(--ink);color:var(--panel);padding:7px 14px;gap:8px;font-size:13px;line-height:1.2}.mini b{display:block;font-size:17px;font-weight:650;white-space:nowrap}.mini em{font-style:normal;font-weight:650;font-size:13px;white-space:nowrap}
- .tabs{display:flex;background:var(--panel);padding:10px 16px 0;gap:6px;border-bottom:1px solid var(--line)}.tabs button{flex:1;min-height:46px;text-align:center;font-weight:650;border-radius:8px 8px 0 0}.tabs [aria-pressed=true]{background:var(--ink);color:var(--panel)}
+ .tabs{display:flex;background:var(--panel);padding:10px 16px 0;gap:6px;border-bottom:1px solid var(--line)}.tabs>button{flex:1;min-height:46px;text-align:center;font-weight:650;border-radius:8px 8px 0 0}.tabs>[aria-pressed=true]{background:var(--ink);color:var(--panel)}
  .shop{overflow:visible}.res{position:static}.shop,.inside{scroll-margin-top:calc(min(56svh,560px) + 52px)}
  .inside{position:static;width:auto;background:var(--panel);padding:18px 16px 40px;min-height:50svh}
  .list,.info{overflow:visible}.info{padding:0;border-radius:0}.list button{min-height:42px;margin-inline-start:0;padding:6px 8px;background:var(--fill)}
  .list ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.list{padding:0}.list h3{padding:14px 0 6px}
  body[data-tab=inside] .shop,body[data-tab=shop] .inside{display:none}
 }
-@media(max-width:560px){.stage{height:52svh}.mini{top:52svh}.speed,#home,.strokes .w{display:none}.strokes .n{display:inline}.dock{justify-content:stretch}.strokes{flex:1;justify-content:space-between}.strokes button{padding:3px 8px;font-size:14px}.m{grid-template-columns:104px minmax(0,1fr) 72px 50px;gap:8px;font-size:14px}}
+@media(max-width:560px){.stage{height:52svh}.mini{top:52svh}.speed,#home,.strokes .w,.views .lang{display:none}.tabs .lang{display:flex;align-self:center;background:var(--fill)}.tabs .lang button{min-height:40px}.dock{flex-wrap:wrap}.strokes .n{display:inline}.dock{justify-content:stretch}.strokes{flex:1 0 auto;max-width:100%;justify-content:space-between}.strokes button{padding:3px 6px;font-size:14px;font-stretch:80%}.tabs>button{padding:0 4px;font-stretch:84%;white-space:nowrap}.m{grid-template-columns:104px minmax(0,1fr) 72px 50px;gap:8px;font-size:14px}}
 </style>
-<aside class="shop" id="shop" aria-label="Choose parts">
+<aside class="shop" id="shop" data-ia="shop" aria-label="Choose parts">
   <section class="res">
-    <div class="head"><h2>Your car</h2><button id="undo" disabled>Undo</button><button id="reset">Reset</button></div>
+    <div class="head"><h2 data-i="car">Your car</h2><button id="undo" data-i="undo" disabled>Undo</button><button id="reset" data-i="reset">Reset</button></div>
     <div id="metrics"></div>
     <div id="notes"></div>
   </section>
   <div class="body">
-    <h3 style="margin-top:0">Ready-made builds</h3>
+    <h3 style="margin-top:0" data-i="presets">Ready-made builds</h3>
     <div class="pre" id="presets"></div>
     <div id="cats"></div>
-    <section class="chart"><div class="head"><h3 id="ctitle" style="flex:1;margin:0">Power at each engine speed</h3><div class="seg" id="cseg" role="group" aria-label="Chart shows"><button data-k="hp" aria-pressed="true">Power</button><button data-k="nm" aria-pressed="false">Torque</button></div></div><svg id="dyno" role="img" aria-label="Your build against the standard engine across engine speeds"></svg></section>
-    <p class="fine">Figures come from a simplified physics model of a 1.8 litre, 1,230 kg front-wheel-drive hatchback. They show the direction and rough size of each change. Fuel is in litres per 100 km. A real car will differ. Stability and engine life are scores out of 100, not measurements.</p>
+    <section class="chart"><div class="head"><h3 id="ctitle" style="flex:1;margin:0">Power at each engine speed</h3><div class="seg" id="cseg" role="group" data-ia="chartShows" aria-label="Chart shows"><button data-k="hp" aria-pressed="true" data-i="power">Power</button><button data-k="nm" aria-pressed="false" data-i="torque">Torque</button></div></div><svg id="dyno" role="img" data-ia="chartAlt" aria-label="Your build against the standard engine across engine speeds"></svg></section>
+    <p class="fine" data-i="fine">Figures come from a simplified physics model of a 1.8 litre, 1,230 kg front-wheel-drive hatchback. They show the direction and rough size of each change. Fuel is in litres per 100 km. A real car will differ. Stability and engine life are scores out of 100, not measurements.</p>
   </div>
 </aside>
 </div>
+<script src="lang-fr.js"></script>
+<script src="lang.js"></script>
 <script src="sim.js"></script>
 <script src="parts.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>

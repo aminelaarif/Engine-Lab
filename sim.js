@@ -190,28 +190,47 @@
   }
   const clamp = v => Math.max(3, Math.min(98, v));
 
-  /* What a careful engineer would say about this combination, worst first. */
-  function notes(b, r) {
-    const n = [], s = r.s, add = (lv, title, text, fix) => n.push({ lv, title, text, fix });
-    if (r.risk > .9) add(3, 'Severe knock', 'Part of the mixture explodes on its own instead of burning smoothly, and hammers the pistons. This engine would not last a hard drive.', 'Cooler air, lower compression or higher octane.');
-    else if (r.risk > .3) add(2, 'Knock under load', 'The computer hears knock and delays the spark, which wastes power and adds heat.', b.fuel === '95' ? 'Try 98 octane or E85.' : s.boost && b.ic === 'none' ? 'Fit the intercooler.' : 'Lower compression or a calmer map.');
-    if (r.load > 1) add(3, 'Rods overloaded', `They carry ${Math.round(r.nm)} Nm but are only good for about ${s.rodNm} Nm. A bent rod can punch through the block.`, 'Fit forged rods.');
-    if (r.revs > 1.01) add(3, 'Revving past the rods', `The limiter is ${fmt(s.redline)} rpm, the rods are safe to about ${fmt(s.rodRev)} rpm.`, b.rod === 'forged' ? 'Titanium rods would cope.' : 'Fit forged or titanium rods.');
-    if (r.heat > 1.02) add(2, 'Running hot', `${Math.round(r.hp)} hp makes more heat than this radiator can shed for long.`, 'Fit the large radiator and oil cooler.');
-    if (r.maxP + .3 > s.limP + .25) add(2, 'Too much boost for these pistons', 'Cast pistons crack between the ring grooves under high pressure.', 'Fit forged pistons.');
-    if (r.pull > 1.05) add(2, 'More pull than grip', 'In second gear the front tyres spin before the engine is at full torque, and the steering tugs.', b.tyre === 'semi' ? 'Longer gearing would calm it.' : 'Fit grippier tyres or longer gearing.');
-    if (b.ic === 'front' && !s.boost) add(1, 'Intercooler has nothing to cool', 'Without boost the intake air is already cool, so it only adds weight and drag.', 'Remove it, or fit a turbo.');
-    if (b.piston === 'low' && !s.boost) add(1, 'Low compression without boost', 'You give up efficiency and get nothing back.', 'Add boost, or go back to 10.5:1.');
-    if (['sport', 'race'].includes(b.cam) && b.exh === 'stock') add(1, 'Exhaust is holding the cams back', 'The valves now flow more than the cast manifold can carry away.', 'Fit tubular headers.');
-    if (b.cam === 'race' && b.air !== 'na') add(1, 'Race cams leak boost', 'Both valves are open together for longer, so some boosted air blows straight out of the exhaust.', 'Sport cams suit a turbo better.');
-    if (b.air === 'bigT' && b.cam === 'eco') add(1, 'Cams and turbo disagree', 'The turbo wakes up just as the eco cams run out of breath.', 'Use sport cams or the small turbo.');
-    if (b.fuel === '98' && r.over === 0 && b.piston === 'stock' && !s.boost) add(1, 'Paying for octane you do not use', 'This engine does not knock on 95, so 98 changes almost nothing.', 'Save the money.');
-    if (s.idle >= 11) add(1, 'Rough idle', 'It shakes at traffic lights and wants to stall below about 1,200 rpm.', 'Normal for a track engine, tiring in town.');
+  /* What a careful engineer would say about a combination: [title, text, { fix }]. {names} are filled in. */
+  const NOTES = {
+    knock3: ['Severe knock', 'Part of the mixture explodes on its own instead of burning smoothly, and hammers the pistons. This engine would not last a hard drive.', { a: 'Cooler air, lower compression or higher octane.' }],
+    knock2: ['Knock under load', 'The computer hears knock and delays the spark, which wastes power and adds heat.', { fuel: 'Try 98 octane or E85.', ic: 'Fit the intercooler.', cr: 'Lower compression or a calmer map.' }],
+    load: ['Rods overloaded', 'They carry {nm} Nm but are only good for about {lim} Nm. A bent rod can punch through the block.', { a: 'Fit forged rods.' }],
+    revs: ['Revving past the rods', 'The limiter is {red} rpm, the rods are safe to about {rod} rpm.', { ti: 'Titanium rods would cope.', a: 'Fit forged or titanium rods.' }],
+    heat: ['Running hot', '{hp} hp makes more heat than this radiator can shed for long.', { a: 'Fit the large radiator and oil cooler.' }],
+    boost: ['Too much boost for these pistons', 'Cast pistons crack between the ring grooves under high pressure.', { a: 'Fit forged pistons.' }],
+    grip: ['More pull than grip', 'In second gear the front tyres spin before the engine is at full torque, and the steering tugs.', { semi: 'Longer gearing would calm it.', a: 'Fit grippier tyres or longer gearing.' }],
+    icNone: ['Intercooler has nothing to cool', 'Without boost the intake air is already cool, so it only adds weight and drag.', { a: 'Remove it, or fit a turbo.' }],
+    lowCr: ['Low compression without boost', 'You give up efficiency and get nothing back.', { a: 'Add boost, or go back to 10.5:1.' }],
+    exhCam: ['Exhaust is holding the cams back', 'The valves now flow more than the cast manifold can carry away.', { a: 'Fit tubular headers.' }],
+    camBoost: ['Race cams leak boost', 'Both valves are open together for longer, so some boosted air blows straight out of the exhaust.', { a: 'Sport cams suit a turbo better.' }],
+    camTurbo: ['Cams and turbo disagree', 'The turbo wakes up just as the eco cams run out of breath.', { a: 'Use sport cams or the small turbo.' }],
+    octane: ['Paying for octane you do not use', 'This engine does not knock on 95, so 98 changes almost nothing.', { a: 'Save the money.' }],
+    idle: ['Rough idle', 'It shakes at traffic lights and wants to stall below about 1,200 rpm.', { a: 'Normal for a track engine, tiring in town.' }],
+    ok: ['A healthy match', 'Nothing here is overloaded, and the parts work with each other.', { a: '' }]
+  };
+  /* Worst first. text and num let the page pass another language. */
+  function notes(b, r, text = NOTES, num = n => Math.round(n).toLocaleString('en-US')) {
+    const n = [], s = r.s, add = (lv, id, fix = 'a', v = {}) => {
+      const [title, body, fixes] = text[id] || NOTES[id];
+      n.push({ lv, id, title, text: body.replace(/\{(\w+)\}/g, (_, k) => num(v[k])), fix: fixes[fix] || '' });
+    };
+    if (r.risk > .9) add(3, 'knock3'); else if (r.risk > .3) add(2, 'knock2', b.fuel === '95' ? 'fuel' : s.boost && b.ic === 'none' ? 'ic' : 'cr');
+    if (r.load > 1) add(3, 'load', 'a', { nm: r.nm, lim: s.rodNm });
+    if (r.revs > 1.01) add(3, 'revs', b.rod === 'forged' ? 'ti' : 'a', { red: s.redline, rod: s.rodRev });
+    if (r.heat > 1.02) add(2, 'heat', 'a', { hp: r.hp });
+    if (r.maxP + .3 > s.limP + .25) add(2, 'boost');
+    if (r.pull > 1.05) add(2, 'grip', b.tyre === 'semi' ? 'semi' : 'a');
+    if (b.ic === 'front' && !s.boost) add(1, 'icNone');
+    if (b.piston === 'low' && !s.boost) add(1, 'lowCr');
+    if (['sport', 'race'].includes(b.cam) && b.exh === 'stock') add(1, 'exhCam');
+    if (b.cam === 'race' && b.air !== 'na') add(1, 'camBoost');
+    if (b.air === 'bigT' && b.cam === 'eco') add(1, 'camTurbo');
+    if (b.fuel === '98' && r.over === 0 && b.piston === 'stock' && !s.boost) add(1, 'octane');
+    if (s.idle >= 11) add(1, 'idle');
     n.sort((a, b) => b.lv - a.lv);
-    if (!n.length) add(0, 'A healthy match', 'Nothing here is overloaded, and the parts work with each other.', '');
+    if (!n.length) add(0, 'ok');
     return n;
   }
-  const fmt = n => Math.round(n).toLocaleString('en-US');
-  root.SIM = { SHOP, STOCK, PRESETS, run, notes, spec };
+  root.SIM = { SHOP, STOCK, PRESETS, NOTES, run, notes, spec };
   if (typeof module !== 'undefined') module.exports = root.SIM;
 })(typeof window !== 'undefined' ? window : globalThis);

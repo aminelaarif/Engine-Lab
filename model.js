@@ -151,8 +151,9 @@ window.createEngine = function (canvas, on) {
     add('cover', merge([shell(1), exX(prof(1, 0), -END - .001, -END + .06), exX(prof(1, 0), END - .06, END + .001), flange(true), ...ribs(-1)]), 'crackle', p.cut);
     add('cover', face([[-END, END, Y1 - .06, Y1], [-END, -END + .06, Y0, Y1], [END - .06, END, Y0, Y1]]), 'cut', p.cut);
     add('cover', at(lathe([[0, .16], [.15, .16], [.17, .13], [.17, 0], [0, 0]], 'y', 24), -1.98 + .28, Y1 + .02, -.62), 'red');
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.font = '700 72px Saira, sans-serif'; g.textBaseline = 'middle'; g.fillText('16 valve  twin cam', 20, 50);
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 96; const g = c.getContext('2d');
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8;
+    p.write = s => { g.clearRect(0, 0, 1024, 96); g.fillStyle = '#fff'; g.font = '700 72px Saira, sans-serif'; g.textBaseline = 'middle'; g.fillText(s, 20, 50, 990); t.needsUpdate = true; };
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, .206).rotateX(-PI / 2), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .5 })); m.position.set(.3, Y1 + .02, .75); m.rotation.x = .0; m.position.y = Y1 - .02;
     m.userData.part = 'cover'; m.material.userData.base = 1; m.material.userData.clear = 1; parts.cover.m.text = m.material; m.visible = false; p.full.add(m);
   }
@@ -522,7 +523,7 @@ window.createEngine = function (canvas, on) {
   canvas.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) { const id = pick(e); if (id) select(id); else if (sel) select(null); } down = null; });
   canvas.addEventListener('pointermove', e => { if (e.pointerType === 'touch' || e.buttons) { setHover(null); return; } const n = performance.now(); if (n - lastMove < 45) return; lastMove = n; setHover(pick(e), e); });
   canvas.addEventListener('pointerleave', () => setHover(null));
-  function setHover(id, e) { hoverId = id; canvas.style.cursor = id ? 'pointer' : 'grab'; on.hover && on.hover(id && INFO[id] ? INFO[id].name : null, e); dirty = true; }
+  function setHover(id, e) { hoverId = id; canvas.style.cursor = id ? 'pointer' : 'grab'; on.hover && on.hover(id && INFO[id] ? id : null, e); dirty = true; }
   ctl.addEventListener('start', () => { fly = null; }); ctl.addEventListener('change', () => { dirty = true; });
 
   /* ---------- frame ---------- */
@@ -597,7 +598,7 @@ window.createEngine = function (canvas, on) {
     inset(a) { inset = a; resize(); }, play(v) { playing = v; goal = null; dirty = true; }, rate(v) { rate = v; }, flow(v) { showFlow = v; dirty = true; },
     goStroke(n) { const mid = { Power: 62, Exhaust: 268, Intake: 455, Compression: 640 }[n], cur = ((theta % 720) + 720) % 720; let d = mid - cur; if (d <= 1) d += 720; goal = theta + d; playing = false; if (still) { theta = goal; goal = null; } dirty = true; },
     strokes: () => CX.map((_, i) => strokeOf(i)), hide(id) { hidden.add(id); select(null, { stay: 1 }); applyMode(); }, showAll() { hidden.clear(); applyMode(); }, get hidden() { return hidden.size; },
-    ground(c) { floorM.d.material.color.set(c); dirty = true; }, fits, setTheta(v) { theta = v; dirty = true; }, poke() { dirty = true; }, get stats() { return renderer.info.render; },
+    ground(c) { floorM.d.material.color.set(c); dirty = true; }, fits, setTheta(v) { theta = v; dirty = true; }, poke() { dirty = true; }, lettering(s) { parts.cover.write(s); dirty = true; }, get stats() { return renderer.info.render; },
     start(b) { setBuild(b); targets(); resize(); home(true); requestAnimationFrame(frame); }
   };
   return api;
